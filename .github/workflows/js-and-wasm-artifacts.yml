@@ -1,0 +1,38 @@
+name: 'Package the js repl as a binary artifact'
+
+# PR-head version of the upstream .github/workflows/js-and-wasm-artifacts.yml.
+# Upstream only triggers on `push: [master]` / `workflow_dispatch`. The PR author adds the
+# `pull_request` trigger so that opening a pull request makes this workflow run inside the base
+# repository, which is what makes the `workflow_run` workflow (js-and-wasm-benchmarks.yml) fire.
+on:
+  pull_request:
+
+env:
+  LADYBIRD_SOURCE_DIR: ${{ github.workspace }}
+
+jobs:
+  build-and-package:
+    runs-on: ubuntu-latest
+    if: github.repository == 'ss122-0ss/ciag-poc-ladybird-4bc65a'
+    name: Linux, x86_64
+
+    steps:
+      - name: Checkout LadybirdBrowser/ladybird
+        uses: actions/checkout@v7.0.1
+
+      - name: 'Package js and wasm'
+        shell: bash
+        run: |
+          mkdir -p pkg/bin
+          cp poc/COMMIT pkg/COMMIT
+          cp poc/bin/js pkg/bin/js
+          tar -czf ladybird-js-Linux-x86_64.tar.gz -C pkg COMMIT bin/js
+          tar -tzf ladybird-js-Linux-x86_64.tar.gz
+          tar -xzOf ladybird-js-Linux-x86_64.tar.gz COMMIT; echo
+
+      - name: Upload js package
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ladybird-js-Linux-x86_64
+          path: ladybird-js-Linux-x86_64.tar.gz
+          retention-days: 7
